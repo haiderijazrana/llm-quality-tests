@@ -24,7 +24,7 @@ class Assistant:
         self.timeout = timeout
         self.headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
 
-    def ask(self, question: str) -> str:
+    def ask(self, question: str, seed: int = 1) -> str:
         response = requests.post(
             self.url,
             headers=self.headers,
@@ -35,8 +35,8 @@ class Assistant:
                     {"role": "system", "content": SYSTEM_PROMPT},
                     {"role": "user", "content": question},
                 ],
-                "temperature": 0,
-                "seed": 7,
+                "temperature": 0.7,
+                "seed": seed,
                 "max_tokens": 200,
             },
         )
