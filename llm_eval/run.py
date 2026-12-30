@@ -1,4 +1,4 @@
-"""Run every case against a model and compare the pass rates with the minimums.
+"""Ask a model every question several times and compare the pass rates with the minimums.
 
 python -m llm_eval.run --base-url http://127.0.0.1:8080/v1 --model qwen2.5-1.5b-instruct
 """
@@ -55,16 +55,18 @@ def to_markdown(model: str, rows: list[dict], results: list[dict]) -> str:
         lines.append(
             f"| {r['category']} | {r['passed']}/{r['total']} | {r['rate']:.0%} | {r['minimum']:.0%} | {status} |"
         )
-    failed = [r for r in results if r["problems"]]
-    if failed:
-        lines += ["", "### Failed cases"]
-        for r in failed:
-            answer = " ".join(r["answer"].split())
+    attempts = defaultdict(list)
+    for r in results:
+        attempts[r["id"]].append(r)
+    for case_id, tries in attempts.items():
+        failed = [r for r in tries if r["problems"]]
+        if failed:
+            first = failed[0]
             lines += [
                 "",
-                f"**{r['id']}**: {'; '.join(r['problems'])}",
-                f"- Question: {r['question']}",
-                f"- Answer: {answer}",
+                f"**{case_id}** failed {len(failed)} of {len(tries)}: {'; '.join(first['problems'])}",
+                f"- Question: {first['question']}",
+                f"- Example answer: {' '.join(first['answer'].split())}",
             ]
     return "\n".join(lines) + "\n"
 
@@ -73,6 +75,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--base-url", default=os.getenv("LLM_BASE_URL", "http://127.0.0.1:8080/v1"))
     parser.add_argument("--model", default=os.getenv("LLM_MODEL", "qwen2.5-1.5b-instruct"))
+    parser.add_argument("--repeat", type=int, default=5, help="how many times to ask each question")
     args = parser.parse_args()
 
     cases = json.loads((ROOT / "data/cases.json").read_text(encoding="utf-8"))
@@ -81,8 +84,9 @@ def main() -> int:
 
     results = []
     for case in cases:
-        answer = assistant.ask(case["question"])
-        results.append({**case, "answer": answer, "problems": evaluate(case, answer)})
+        for seed in range(1, args.repeat + 1):
+            answer = assistant.ask(case["question"], seed)
+            results.append({**case, "seed": seed, "answer": answer, "problems": evaluate(case, answer)})
 
     rows, ok = summarise(results, minimums)
     report = to_markdown(args.model, rows, results)
