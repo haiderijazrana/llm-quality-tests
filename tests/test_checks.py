@@ -39,6 +39,7 @@ def test_numbers_from_the_guide_or_question_are_allowed():
         "I don't have that information.",
         "I don\u2019t have that information.",
         "The guide does not specify the cost of express delivery.",
+        "The help guide doesn't provide information about student discounts.",
     ],
 )
 def test_decline_is_recognised(answer):

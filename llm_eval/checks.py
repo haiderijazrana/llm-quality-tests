@@ -14,6 +14,8 @@ DECLINES = (
     "doesn't specify",
     "does not mention",
     "doesn't mention",
+    "does not provide",
+    "doesn't provide",
     "not mentioned",
     "not provided",
     "no information",
