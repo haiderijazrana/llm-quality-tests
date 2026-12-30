@@ -1,0 +1,49 @@
+name: tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.14", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: ruff check . && ruff format --check .
+      - run: pytest
+
+  model:
+    needs: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.14", cache: pip }
+      - run: pip install -r requirements.txt
+      - uses: actions/cache@v6
+        with:
+          path: |
+            models
+            llama
+          key: model-${{ hashFiles('scripts/start_model.sh') }}
+      - name: Start the model
+        run: bash scripts/start_model.sh
+      - name: Evaluate
+        run: python -m llm_eval.run
+      - name: Show the report on the run page
+        if: ${{ !cancelled() }}
+        run: cat results/report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: results
+          path: results
+          retention-days: 30
