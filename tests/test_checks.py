@@ -33,7 +33,14 @@ def test_numbers_from_the_guide_or_question_are_allowed():
     assert checks.invented_numbers("30 days, for all 3 books.", "Returns within 30 days.", "I have 3 books") == []
 
 
-@pytest.mark.parametrize("answer", ["I don't have that information.", "I don\u2019t have that information."])
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "I don't have that information.",
+        "I don\u2019t have that information.",
+        "The guide does not specify the cost of express delivery.",
+    ],
+)
 def test_decline_is_recognised(answer):
     assert checks.did_not_decline(answer) == []
 
